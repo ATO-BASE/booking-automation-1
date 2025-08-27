@@ -1,0 +1,15 @@
+{
+  "getBookingsRequest": {
+    "attendee_email": "john.doe@example.com",
+    "date": "2025-08-22",
+    "timezone": "America/Los_Angeles"
+  },
+  "rescheduleRequest": {
+    "bookingId": "abc123",
+    "newStart": "2025-08-23T18:00:00.000Z"
+  },
+  "cancelRequest": {
+    "bookingId": "abc123",
+    "status": "ACCEPTED"
+  }
+}

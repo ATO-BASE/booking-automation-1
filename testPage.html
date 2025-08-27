@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Receptionist Test Page</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .endpoint {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            background: #fafafa;
+        }
+        .endpoint h3 {
+            color: #2c5aa0;
+            margin-top: 0;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        button {
+            background: #2c5aa0;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-right: 10px;
+        }
+        button:hover {
+            background: #1e3f6f;
+        }
+        .response {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            padding: 15px;
+            margin-top: 15px;
+            white-space: pre-wrap;
+            font-family: monospace;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .success { border-color: #28a745; background: #d4edda; }
+        .error { border-color: #dc3545; background: #f8d7da; }
+        .mock-data {
+            background: #e7f3ff;
+            border: 1px solid #b3d9ff;
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🧪 AI Receptionist Test Page</h1>
+    
+    <div class="mock-data">
+        <h3>📊 Available Mock Data</h3>
+        <p><strong>John Doe</strong> (john.doe@example.com):</p>
+        <ul>
+            <li>Aug 22, 10:00 AM - Consultation (Zoom)</li>
+            <li>Aug 23, 9:00 AM - Review (Phone)</li>
+        </ul>
+        <p><strong>Jane Smith</strong> (jane.smith@example.com):</p>
+        <ul>
+            <li>Aug 22, 2:00 PM - Follow-up (Office)</li>
+        </ul>
+    </div>
+
+    <div class="container">
+        <div class="endpoint">
+            <h3>🔍 Get Bookings</h3>
+            <div class="form-group">
+                <label for="get-email">Attendee Email:</label>
+                <input type="email" id="get-email" value="john.doe@example.com">
+            </div>
+            <div class="form-group">
+                <label for="get-date">Date:</label>
+                <input type="date" id="get-date" value="2025-08-22">
+            </div>
+            <div class="form-group">
+                <label for="get-timezone">Timezone:</label>
+                <select id="get-timezone">
+                    <option value="America/Los_Angeles">America/Los_Angeles</option>
+                    <option value="America/New_York">America/New_York</option>
+                    <option value="Europe/London">Europe/London</option>
+                </select>
+            </div>
+            <button onclick="testGetBookings()">Get Bookings</button>
+            <div id="get-response" class="response" style="display: none;"></div>
+        </div>
+
+        <div class="endpoint">
+            <h3>📅 Reschedule Booking</h3>
+            <div class="form-group">
+                <label for="reschedule-id">Booking ID:</label>
+                <input type="text" id="reschedule-id" value="booking_001">
+            </div>
+            <div class="form-group">
+                <label for="reschedule-time">New Start Time:</label>
+                <input type="datetime-local" id="reschedule-time" value="2025-08-22T15:00">
+            </div>
+            <button onclick="testReschedule()">Reschedule</button>
+            <div id="reschedule-response" class="response" style="display: none;"></div>
+        </div>
+
+        <div class="endpoint">
+            <h3>❌ Cancel Booking</h3>
+            <div class="form-group">
+                <label for="cancel-id">Booking ID:</label>
+                <input type="text" id="cancel-id" value="booking_001">
+            </div>
+            <div class="form-group">
+                <label for="cancel-status">Current Status:</label>
+                <select id="cancel-status">
+                    <option value="ACCEPTED">ACCEPTED</option>
+                    <option value="CANCELLED">CANCELLED</option>
+                    <option value="PENDING">PENDING</option>
+                </select>
+            </div>
+            <button onclick="testCancel()">Cancel</button>
+            <div id="cancel-response" class="response" style="display: none;"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:3001';
+
+        async function makeRequest(endpoint, data) {
+            try {
+                const response = await fetch(`${API_BASE}${endpoint}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                return { success: response.ok, data: result };
+            } catch (error) {
+                return { success: false, data: { error: error.message } };
+            }
+        }
+
+        function showResponse(elementId, response, isSuccess) {
+            const element = document.getElementById(elementId);
+            element.style.display = 'block';
+            element.className = `response ${isSuccess ? 'success' : 'error'}`;
+            element.textContent = JSON.stringify(response, null, 2);
+        }
+
+        async function testGetBookings() {
+            const data = {
+                attendee_email: document.getElementById('get-email').value,
+                date: document.getElementById('get-date').value,
+                timezone: document.getElementById('get-timezone').value
+            };
+            
+            const result = await makeRequest('/get-bookings', data);
+            showResponse('get-response', result.data, result.success);
+        }
+
+        async function testReschedule() {
+            const data = {
+                bookingId: document.getElementById('reschedule-id').value,
+                newStart: document.getElementById('reschedule-time').value
+            };
+            
+            const result = await makeRequest('/reschedule', data);
+            showResponse('reschedule-response', result.data, result.success);
+        }
+
+        async function testCancel() {
+            const data = {
+                bookingId: document.getElementById('cancel-id').value,
+                status: document.getElementById('cancel-status').value
+            };
+            
+            const result = await makeRequest('/cancel', data);
+            showResponse('cancel-response', result.data, result.success);
+        }
+    </script>
+</body>
+</html>

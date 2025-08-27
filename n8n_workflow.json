@@ -1,0 +1,605 @@
+{
+  "name": "AI Receptionist - Calendar Booking Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "webhook",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-trigger",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        240,
+        300
+      ],
+      "webhookId": "ai-receptionist-webhook"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "action-type",
+              "leftValue": "={{ $json.action }}",
+              "rightValue": "get-bookings",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "action-router",
+      "name": "Route by Action Type",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        460,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "action-type",
+              "leftValue": "={{ $json.action }}",
+              "rightValue": "reschedule",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "reschedule-router",
+      "name": "Route to Reschedule",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        680,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "action-type",
+              "leftValue": "={{ $json.action }}",
+              "rightValue": "cancel",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "cancel-router",
+      "name": "Route to Cancel",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        900,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.AI_RECEPTIONIST_URL || 'http://localhost:3001' }}/get-bookings",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "attendee_email",
+              "value": "={{ $json.attendee_email }}"
+            },
+            {
+              "name": "date",
+              "value": "={{ $json.date }}"
+            },
+            {
+              "name": "timezone",
+              "value": "={{ $json.timezone || 'America/Los_Angeles' }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "get-bookings-api",
+      "name": "Get Bookings API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        680,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.AI_RECEPTIONIST_URL || 'http://localhost:3001' }}/reschedule",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "bookingId",
+              "value": "={{ $json.bookingId }}"
+            },
+            {
+              "name": "newStart",
+              "value": "={{ $json.newStart }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "reschedule-api",
+      "name": "Reschedule API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        900,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.AI_RECEPTIONIST_URL || 'http://localhost:3001' }}/cancel",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "bookingId",
+              "value": "={{ $json.bookingId }}"
+            },
+            {
+              "name": "status",
+              "value": "={{ $json.status }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "cancel-api",
+      "name": "Cancel API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        1120,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { success: true, action: 'get-bookings', data: $json } }}",
+        "options": {}
+      },
+      "id": "get-bookings-response",
+      "name": "Get Bookings Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        900,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { success: true, action: 'reschedule', data: $json } }}",
+        "options": {}
+      },
+      "id": "reschedule-response",
+      "name": "Reschedule Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { success: true, action: 'cancel', data: $json } }}",
+        "options": {}
+      },
+      "id": "cancel-response",
+      "name": "Cancel Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        1340,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { success: false, error: 'Invalid action type. Supported actions: get-bookings, reschedule, cancel' } }}",
+        "options": {}
+      },
+      "id": "invalid-action-response",
+      "name": "Invalid Action Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        1340,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { success: false, error: 'Missing required parameters', required: { get_bookings: ['action', 'attendee_email', 'date'], reschedule: ['action', 'bookingId', 'newStart'], cancel: ['action', 'bookingId', 'status'] } } }}",
+        "options": {}
+      },
+      "id": "validation-response",
+      "name": "Validation Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        460,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "has-action",
+              "leftValue": "={{ $json.action }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "isNotEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "validate-input",
+      "name": "Validate Input",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        240,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Validate required parameters based on action type\nconst action = $input.first().json.action;\nconst data = $input.first().json;\n\nlet isValid = true;\nlet missingParams = [];\n\nswitch(action) {\n  case 'get-bookings':\n    if (!data.attendee_email || !data.date) {\n      isValid = false;\n      missingParams = ['attendee_email', 'date'].filter(param => !data[param]);\n    }\n    break;\n    \n  case 'reschedule':\n    if (!data.bookingId || !data.newStart) {\n      isValid = false;\n      missingParams = ['bookingId', 'newStart'].filter(param => !data[param]);\n    }\n    break;\n    \n  case 'cancel':\n    if (!data.bookingId || !data.status) {\n      isValid = false;\n      missingParams = ['bookingId', 'status'].filter(param => !data[param]);\n    }\n    break;\n    \n  default:\n    isValid = false;\n    missingParams = ['action'];\n}\n\nreturn {\n  isValid,\n  missingParams,\n  action,\n  data\n};"
+      },
+      "id": "input-validator",
+      "name": "Input Validator",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        600
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "is-valid",
+              "leftValue": "={{ $json.isValid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equal"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "validation-check",
+      "name": "Validation Check",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        460,
+        600
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Format the data for the API calls\nconst action = $input.first().json.action;\nconst data = $input.first().json;\n\n// Add timestamp for logging\nconst timestamp = new Date().toISOString();\n\n// Format based on action type\nswitch(action) {\n  case 'get-bookings':\n    return {\n      action: action,\n      attendee_email: data.attendee_email,\n      date: data.date,\n      timezone: data.timezone || 'America/Los_Angeles',\n      timestamp: timestamp\n    };\n    \n  case 'reschedule':\n    return {\n      action: action,\n      bookingId: data.bookingId,\n      newStart: data.newStart,\n      timestamp: timestamp\n    };\n    \n  case 'cancel':\n    return {\n      action: action,\n      bookingId: data.bookingId,\n      status: data.status,\n      timestamp: timestamp\n    };\n    \n  default:\n    return data;\n}"
+      },
+      "id": "data-formatter",
+      "name": "Data Formatter",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Log the incoming request for debugging\nconst data = $input.first().json;\nconst timestamp = new Date().toISOString();\n\nconsole.log(`[${timestamp}] AI Receptionist Request:`, JSON.stringify(data, null, 2));\n\n// Return the data unchanged\nreturn data;"
+      },
+      "id": "request-logger",
+      "name": "Request Logger",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Log the API response for debugging\nconst data = $input.first().json;\nconst timestamp = new Date().toISOString();\nconst action = $('Data Formatter').first().json.action;\n\nconsole.log(`[${timestamp}] ${action} API Response:`, JSON.stringify(data, null, 2));\n\n// Return the data unchanged\nreturn data;"
+      },
+      "id": "response-logger",
+      "name": "Response Logger",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        720
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Request Logger",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Request Logger": {
+      "main": [
+        [
+          {
+            "node": "Validate Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Input": {
+      "main": [
+        [
+          {
+            "node": "Input Validator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Input Validator": {
+      "main": [
+        [
+          {
+            "node": "Validation Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validation Check": {
+      "main": [
+        [
+          {
+            "node": "Data Formatter",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Validation Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Data Formatter": {
+      "main": [
+        [
+          {
+            "node": "Action Router",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Action Router": {
+      "main": [
+        [
+          {
+            "node": "Get Bookings API",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reschedule Router",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reschedule Router": {
+      "main": [
+        [
+          {
+            "node": "Reschedule API",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Cancel Router",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cancel Router": {
+      "main": [
+        [
+          {
+            "node": "Cancel API",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Invalid Action Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Bookings API": {
+      "main": [
+        [
+          {
+            "node": "Response Logger",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reschedule API": {
+      "main": [
+        [
+          {
+            "node": "Response Logger",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cancel API": {
+      "main": [
+        [
+          {
+            "node": "Response Logger",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Response Logger": {
+      "main": [
+        [
+          {
+            "node": "Get Bookings Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [
+    {
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z",
+      "id": "ai-receptionist",
+      "name": "AI Receptionist"
+    }
+  ],
+  "triggerCount": 1,
+  "updatedAt": "2024-01-01T00:00:00.000Z",
+  "versionId": "1"
+}
